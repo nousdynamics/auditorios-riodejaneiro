@@ -16,9 +16,62 @@ import { type SafeHtml, html } from '../lib/html';
 import { breadcrumbs, faqPage, graph, organizationGraph, roomItemList, webPage } from '../seo/schema';
 import { finalCta } from './home';
 import { type RenderCtx, layout } from './layout';
-import { consultForm, faqList, icon, landingRoomCard, picture, preloadPhoto } from './ui';
+import { consultForm, faqList, icon, landingRoomCard, picture, preloadPhoto, whatsappUrl } from './ui';
 
 export const RIO_LANDING_PATH = '/rio-de-janeiro';
+
+/**
+ * Tema da landing: o título e o texto de abertura acompanham o que a pessoa buscou, para quem
+ * procurou "sala de treinamento" não cair numa página que só fala de "auditório".
+ * Vem de `?tema=` (explícito) ou da palavra-chave do anúncio em `utm_term` (sufixo de URL do
+ * Google Ads: utm_term={keyword}). Sem nada reconhecível, fica o tema "auditorio" (padrão).
+ * O caminho continua /rio-de-janeiro, então a conversão do GTM não muda.
+ */
+export type LandingTheme = 'auditorio' | 'treinamento' | 'reuniao' | 'corporativo';
+const THEMES: readonly LandingTheme[] = ['auditorio', 'treinamento', 'reuniao', 'corporativo'];
+
+export function landingTheme(term?: string | null, tema?: string | null): LandingTheme {
+  const explicit = (tema ?? '').trim().toLowerCase();
+  if ((THEMES as readonly string[]).includes(explicit)) return explicit as LandingTheme;
+  const t = (term ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+  // ordem importa: "espaço para reuniões corporativas" é evento corporativo, não sala de reunião
+  if (/corporativ|empresari|convenc/.test(t)) return 'corporativo';
+  if (/treinament|curso|aula|workshop|palestra/.test(t)) return 'treinamento';
+  if (/reuni/.test(t)) return 'reuniao';
+  return 'auditorio';
+}
+
+function themeCopy(theme: LandingTheme, capacity: string): { h1: string; lead: string; whatsapp: string } {
+  switch (theme) {
+    case 'treinamento':
+      return {
+        h1: 'Sala de treinamento no Centro do Rio',
+        lead: `Salas de ${capacity} pessoas para cursos, aulas, workshops e treinamentos, com datashow, tela de projeção e cadeiras com prancheta. Por hora, por turno ou o andar completo.`,
+        whatsapp: 'Olá! Quero consultar uma sala de treinamento no Centro do Rio.',
+      };
+    case 'reuniao':
+      return {
+        h1: `Sala de reunião para ${capacity} pessoas no Centro do Rio`,
+        lead: 'Para reuniões de equipe, encontros e apresentações, com datashow e climatização. Por hora, por turno ou o andar completo.',
+        whatsapp: 'Olá! Quero consultar uma sala de reunião no Centro do Rio.',
+      };
+    case 'corporativo':
+      return {
+        h1: 'Espaço para evento corporativo no Centro do Rio',
+        lead: `Auditórios de ${capacity} pessoas ou o andar completo, com três salas e recepção personalizada para a sua empresa. Copa e banheiro no andar.`,
+        whatsapp: 'Olá! Quero consultar um espaço para evento corporativo no Centro do Rio.',
+      };
+    default:
+      return {
+        h1: 'Aluguel de auditório no Rio de Janeiro',
+        lead: `Salas de ${capacity} pessoas para cursos, treinamentos e reuniões no Centro do Rio. Por hora, por turno ou o andar completo.`,
+        whatsapp: 'Olá! Quero consultar a locação de um auditório no Centro do Rio.',
+      };
+  }
+}
 
 const WHY = [
   {
@@ -43,13 +96,14 @@ const WHY = [
   },
 ];
 
-export function rioLandingPage(ctx: RenderCtx, data: SiteData): SafeHtml {
+export function rioLandingPage(ctx: RenderCtx, data: SiteData, theme: LandingTheme = 'auditorio'): SafeHtml {
   const { settings: s, rooms } = data;
   const base = ctx.base;
   const path = RIO_LANDING_PATH;
   const hero = rooms.find((r) => r.slug === 'auditorio-2')?.photos[0] ?? rooms[0]?.photos[0];
   const available = rooms.filter((r) => r.isAvailable).length || rooms.length;
   const capacity = s.stats.capacityLabel || '30 a 50';
+  const copy = themeCopy(theme, capacity);
   const faqs = data.faqs.filter((f) => f.scope === 'home').slice(0, 6);
   const title = 'Aluguel de auditório no Rio de Janeiro, no Centro';
   const description = `${available} auditórios para cursos, treinamentos e reuniões no Centro do Rio de Janeiro, de ${capacity} pessoas, com datashow e climatização. Agende sua sala.`;
@@ -60,8 +114,8 @@ export function rioLandingPage(ctx: RenderCtx, data: SiteData): SafeHtml {
   <div class="lp-hero__inner">
     <div class="lp-hero__content">
       <p class="lp-hero__badge">${icon('pin')}${s.address.street}, Centro do Rio</p>
-      <h1 id="lp-title" class="lp-hero__title">Aluguel de auditório no Rio de Janeiro</h1>
-      <p class="lp-hero__lead" data-speakable>Salas de ${capacity} pessoas para cursos, treinamentos e reuniões no Centro do Rio. Por hora, por turno ou o andar completo.</p>
+      <h1 id="lp-title" class="lp-hero__title">${copy.h1}</h1>
+      <p class="lp-hero__lead" data-speakable>${copy.lead}</p>
       <p class="hero__live"><span class="live-dot" aria-hidden="true"></span>${available} auditórios disponíveis no Rio de Janeiro</p>
       <div class="lp-hero__actions">
         <a class="btn btn--on-dark btn--lg" href="#salas">Ver as salas ${icon('arrow', 'i i--down')}</a>
@@ -72,6 +126,10 @@ export function rioLandingPage(ctx: RenderCtx, data: SiteData): SafeHtml {
       <p class="lp-hero__form-lead">Receba no WhatsApp os horários livres e os valores para o seu evento.</p>
       <div class="lp-hero__form-body">${consultForm(s, rooms, { compact: true, submitLabel: 'Receber disponibilidade no WhatsApp' })}</div>
       <p class="lp-hero__form-note">Sem cobrança nesta etapa. A reserva é confirmada pela equipe.</p>
+      <div class="lp-hero__alt">
+        <span>Prefere conversar?</span>
+        <a class="lp-hero__wa" href="${whatsappUrl(s, copy.whatsapp)}" target="_blank" rel="noopener">${icon('whatsapp')}Chamar no WhatsApp</a>
+      </div>
     </div>
   </div>
 </section>
@@ -132,6 +190,7 @@ ${faqs.length
       head: hero ? preloadPhoto(hero, '100vw') : undefined,
       bodyClass: 'page-lp',
       minimal: true,
+      whatsappMessage: copy.whatsapp,
       // Página só para anúncio: fora do Google (não concorre com a home); anúncios funcionam normalmente
       noindex: true,
     },

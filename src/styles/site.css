@@ -3100,7 +3100,8 @@ html:has(.form-dialog[open]) {
 .lp-hero__inner {
   width: min(var(--max), 100% - 2rem);
   margin: 0 auto;
-  padding: clamp(3rem, 8vw, 6rem) 0;
+  /* respiro menor no computador para o cartão do formulário caber inteiro na tela de notebook */
+  padding: clamp(2rem, 4vw, 3.25rem) 0;
   /* texto à esquerda, formulário à direita (empilha no celular/tablet) */
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
@@ -3139,40 +3140,6 @@ html:has(.form-dialog[open]) {
   margin: 0.85rem 0 0;
   color: var(--muted);
   font-size: 0.82rem;
-}
-/* Alternativa ao formulário: conversar no WhatsApp (botão secundário, contorno verde) */
-.lp-hero__alt {
-  display: grid;
-  gap: 0.45rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-.lp-hero__wa {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  padding: 0.75rem 1rem;
-  border: 1.5px solid #1f9d55;
-  border-radius: 999px;
-  color: #157a42;
-  font-weight: 700;
-  font-size: 0.98rem;
-  text-decoration: none;
-  transition: background-color 0.2s, color 0.2s;
-}
-.lp-hero__wa .i {
-  width: 20px;
-  height: 20px;
-}
-.lp-hero__wa:hover,
-.lp-hero__wa:focus-visible {
-  background: #1f9d55;
-  color: #fff;
 }
 @media (max-width: 960px) {
   .lp-hero__inner {

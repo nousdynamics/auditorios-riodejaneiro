@@ -16,7 +16,7 @@ import { type SafeHtml, html } from '../lib/html';
 import { breadcrumbs, faqPage, graph, organizationGraph, roomItemList, webPage } from '../seo/schema';
 import { finalCta } from './home';
 import { type RenderCtx, layout } from './layout';
-import { consultForm, faqList, icon, landingRoomCard, picture, preloadPhoto, whatsappUrl } from './ui';
+import { consultForm, faqList, icon, landingRoomCard, picture, preloadPhoto } from './ui';
 
 export const RIO_LANDING_PATH = '/rio-de-janeiro';
 
@@ -126,10 +126,6 @@ export function rioLandingPage(ctx: RenderCtx, data: SiteData, theme: LandingThe
       <p class="lp-hero__form-lead">Receba no WhatsApp os horários livres e os valores para o seu evento.</p>
       <div class="lp-hero__form-body">${consultForm(s, rooms, { compact: true, submitLabel: 'Receber disponibilidade no WhatsApp' })}</div>
       <p class="lp-hero__form-note">Sem cobrança nesta etapa. A reserva é confirmada pela equipe.</p>
-      <div class="lp-hero__alt">
-        <span>Prefere conversar?</span>
-        <a class="lp-hero__wa" href="${whatsappUrl(s, copy.whatsapp)}" target="_blank" rel="noopener">${icon('whatsapp')}Chamar no WhatsApp</a>
-      </div>
     </div>
   </div>
 </section>

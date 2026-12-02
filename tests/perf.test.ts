@@ -13,8 +13,10 @@ describe('Google Tag Manager', () => {
     expect(out.indexOf('window.dataLayer')).toBeLessThan(out.indexOf("addEventListener('load'"));
   });
 
-  it('só baixa o gtm.js depois do load, com o nonce da CSP', () => {
-    expect(out).toContain("window.addEventListener('load', load, { once: true })");
+  it('só baixa o gtm.js depois do load e de o navegador ficar ocioso, com o nonce da CSP', () => {
+    expect(out).toContain("window.addEventListener('load', idle, { once: true })");
+    expect(out).toContain('requestIdleCallback(load, { timeout: 1500 })');
+    expect(out).toContain('setTimeout(load, 300)');
     expect(out).toContain("document.readyState === 'complete'");
     expect(out).toContain("s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5GZWSDV7'");
     expect(out).toContain("s.nonce = 'abc123'");

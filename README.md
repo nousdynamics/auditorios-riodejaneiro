@@ -121,7 +121,7 @@ Os originais ficam em `media-src/`; as versões otimizadas que o site usa ficam 
 
 O contêiner fica na variável `GTM_ID` do `wrangler.jsonc` (hoje `GTM-5GZWSDV7`; vazio = sem GTM). Ele não carrega em `localhost`, para testes locais não contarem como visita, e, em páginas pré-renderizadas pelas Speculation Rules, só carrega quando a pessoa abre a página.
 
-Por desempenho, o `gtm.js` só é baixado depois do evento `load` (página pronta): os ~380 KB do GTM + gtag não disputam banda com a foto do topo, as fontes e o formulário. O `dataLayer` existe desde o início, então eventos enviados antes (como `lead_enviado`) ficam na fila e são processados quando o GTM chega. Efeito colateral: quem fecha a página antes do `load` (menos de ~1 s) não vira visita no GA4; os cliques continuam contados no Google Ads. Ver `gtmHead()` em `src/worker/views/layout.ts`.
+Por desempenho, o `gtm.js` só é baixado depois do evento `load` (página pronta) e do primeiro momento ocioso do navegador (`requestIdleCallback`, no máximo 1,5 s; 300 ms no Safari): os ~380 KB do GTM + gtag não disputam banda com a foto do topo, as fontes e o formulário. O `dataLayer` existe desde o início, então eventos enviados antes (como `lead_enviado`) ficam na fila e são processados quando o GTM chega. Efeito colateral: quem fecha a página antes disso (cerca de 1 s) não vira visita no GA4; os cliques continuam contados no Google Ads. Ver `gtmHead()` em `src/worker/views/layout.ts`.
 
 A CSP das páginas usa um nonce por resposta com `'strict-dynamic'`: tudo o que o GTM carregar (GA4, Google Ads, Meta, tags HTML personalizadas) é liberado sem precisar listar domínios, e script injetado sem o nonce continua bloqueado. Ver `siteCsp()` em `src/worker/lib/http.ts`.
 

@@ -60,8 +60,10 @@ const SPECULATION = {
  * Google Tag Manager. Mesmo snippet do contêiner (dataLayer + gtag('js')), com três
  * diferenças:
  * - o gtm.js recebe o nonce da CSP (o GTM repassa às tags HTML personalizadas);
- * - só é baixado depois do evento load (página pronta): os ~380 KB do GTM + gtag deixam de
- *   disputar banda e processamento com a foto do topo, as fontes e o formulário. O dataLayer
+ * - só é baixado depois do evento load (página pronta) e do primeiro momento ocioso do
+ *   navegador (requestIdleCallback, no máximo 1,5 s; 300 ms no Safari): os ~380 KB do GTM +
+ *   gtag deixam de disputar banda e processamento com a foto do topo (LCP), as fontes e o
+ *   formulário — e a foto já foi pintada quando o GTM começa. O dataLayer
  *   existe desde o início, então eventos enviados antes (lead_enviado etc.) ficam na fila e
  *   são processados quando o GTM chega;
  * - em páginas pré-renderizadas pelas Speculation Rules, espera a pessoa abrir a página —
@@ -82,9 +84,13 @@ function gtag(){dataLayer.push(arguments);}
     s.nonce = '${nonce}';
     document.head.appendChild(s);
   };
+  var idle = function(){
+    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 1500 });
+    else setTimeout(load, 300);
+  };
   var start = function(){
-    if (document.readyState === 'complete') load();
-    else window.addEventListener('load', load, { once: true });
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
   };
   if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true });
   else start();

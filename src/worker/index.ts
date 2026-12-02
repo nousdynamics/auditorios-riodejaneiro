@@ -132,6 +132,8 @@ export default {
     const nonce = randomToken(16);
     const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
     const gtmId = env.GTM_ID && /^GTM-[A-Z0-9]{4,12}$/.test(env.GTM_ID) && !isLocal ? env.GTM_ID : undefined;
+    // Microsoft Clarity: também não roda em localhost (testes locais não viram gravação)
+    const clarityId = env.CLARITY_ID && /^[a-z0-9]{6,20}$/i.test(env.CLARITY_ID.trim()) && !isLocal ? env.CLARITY_ID.trim() : undefined;
     // Verificação do Search Console / Bing por meta tag (opcional; vazio = nada no HTML)
     const verify = (v?: string) => (v && /^[A-Za-z0-9_-]{10,100}$/.test(v.trim()) ? v.trim() : undefined);
     const render: RenderCtx = {
@@ -140,6 +142,7 @@ export default {
       path,
       nonce,
       gtmId,
+      clarityId,
       googleVerification: verify(env.GOOGLE_SITE_VERIFICATION),
       bingVerification: verify(env.BING_SITE_VERIFICATION),
     };

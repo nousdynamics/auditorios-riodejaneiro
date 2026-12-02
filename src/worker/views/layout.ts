@@ -30,6 +30,8 @@ export interface RenderCtx {
   nonce: string;
   /** Contêiner do Google Tag Manager; ausente = sem GTM. */
   gtmId?: string;
+  /** Projeto do Microsoft Clarity (mapa de calor e gravações); ausente = sem Clarity. */
+  clarityId?: string;
   /** Códigos de verificação por meta tag (Search Console / Bing Webmaster). */
   googleVerification?: string;
   bingVerification?: string;
@@ -70,6 +72,39 @@ function gtag(){dataLayer.push(arguments);}
   };
   if (document.prerendering) document.addEventListener('prerenderingchange', load, { once: true });
   else load();
+})();
+</script>`);
+}
+
+/**
+ * Microsoft Clarity (mapa de calor e gravações de sessão). Mesmo snippet oficial, mas só começa
+ * depois que a página terminou de carregar e o navegador ficou ocioso (requestIdleCallback),
+ * para não disputar rede nem processamento com as fotos, o formulário e o GTM. Em páginas
+ * pré-renderizadas, espera a pessoa abrir a página. O script inline leva o nonce da CSP e o
+ * tag do Clarity entra por 'strict-dynamic' (criado por este script).
+ * Campos de formulário ficam mascarados pelo próprio Clarity (padrão "Equilibrado").
+ */
+export function clarityScript(id: string, nonce: string): SafeHtml {
+  if (!/^[a-z0-9]{6,20}$/i.test(id)) return raw('');
+  return raw(`<script nonce="${nonce}">
+(function(){
+  var start = function(){
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "${id}");
+  };
+  var idle = function(){
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 4000 });
+    else setTimeout(start, 2000);
+  };
+  var afterLoad = function(){
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
+  };
+  if (document.prerendering) document.addEventListener('prerenderingchange', afterLoad, { once: true });
+  else afterLoad();
 })();
 </script>`);
 }
@@ -147,6 +182,7 @@ ${meta.minimal ? minimalFooter(ctx) : footer(ctx)}
   <p>Usamos cookies para medir as visitas e o resultado dos nossos anúncios. <a href="/politica-de-privacidade" target="_blank" rel="noopener">Saiba mais</a></p>
   <button class="btn btn--ink btn--sm" type="button" data-cookie-ok>Entendi</button>
 </div>
+${ctx.clarityId ? clarityScript(ctx.clarityId, ctx.nonce) : ''}
 </body>
 </html>`;
 }

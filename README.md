@@ -123,6 +123,10 @@ O contêiner fica na variável `GTM_ID` do `wrangler.jsonc` (hoje `GTM-5GZWSDV7`
 
 A CSP das páginas usa um nonce por resposta com `'strict-dynamic'`: tudo o que o GTM carregar (GA4, Google Ads, Meta, tags HTML personalizadas) é liberado sem precisar listar domínios, e script injetado sem o nonce continua bloqueado. Ver `siteCsp()` em `src/worker/lib/http.ts`.
 
+## Microsoft Clarity
+
+Mapa de calor e gravações de sessão. O projeto fica na variável `CLARITY_ID` do `wrangler.jsonc` (hoje `zmnqlnenmt`; vazio = sem Clarity). Fica no código, e não no GTM, por desempenho: o snippet oficial só roda depois do evento `load` e de o navegador ficar ocioso (`requestIdleCallback`, com limite de 4 s), então não disputa rede nem processamento com as fotos, o formulário e o GTM. Como o GTM, não carrega em `localhost` e, em páginas pré-renderizadas, espera a pessoa abrir a página. Os campos do formulário ficam mascarados pelo próprio Clarity (modo padrão "Equilibrado"). Ver `clarityScript()` em `src/worker/views/layout.ts`.
+
 ## Webhooks de consultas (n8n + Omini Traffic Engine)
 
 Cada consulta enviada pelo site é gravada no D1 (aparece em **/admin → Consultas**) e depois copiada em segundo plano, via `POST` JSON, para cada destino configurado:

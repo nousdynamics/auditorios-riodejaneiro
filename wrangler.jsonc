@@ -32,6 +32,8 @@
     "SITE_URL": "https://auditorioriodejaneiro.com.br",
     // Google Tag Manager (público: aparece no HTML). Vazio = sem GTM. Não carrega em localhost.
     "GTM_ID": "GTM-5GZWSDV7",
+    // Microsoft Clarity (público). Carrega depois da página pronta e ociosa. Vazio = sem Clarity.
+    "CLARITY_ID": "zmnqlnenmt",
     // Verificação por meta tag (só o código do content="..."). Vazio = não imprime nada.
     // Com a propriedade "Domínio" do Search Console (verificação por DNS) não é preciso.
     "GOOGLE_SITE_VERIFICATION": "",

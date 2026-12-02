@@ -12,6 +12,8 @@ interface Env {
   SITE_URL?: string;
   /** Contêiner do Google Tag Manager (GTM-XXXX). Vazio = sem GTM. Nunca carrega em localhost. */
   GTM_ID?: string;
+  /** Projeto do Microsoft Clarity (código do snippet). Vazio = sem Clarity. Nunca carrega em localhost. */
+  CLARITY_ID?: string;
   /** Código da meta tag do Google Search Console (propriedade "Prefixo do URL"). Opcional. */
   GOOGLE_SITE_VERIFICATION?: string;
   /** Código da meta tag msvalidate.01 do Bing Webmaster Tools. Opcional. */

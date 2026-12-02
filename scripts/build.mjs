@@ -6,6 +6,8 @@
  * - src/client/admin.ts → public/assets/app/admin.<hash>.js
  * - src/styles/*.css    → public/assets/app/<nome>.<hash>.css
  * - src/worker/generated/assets.ts com os nomes finais (o Worker importa esse manifesto)
+ * - src/worker/generated/site-css.ts com o site.css minificado em texto, para páginas que
+ *   embutem o CSS no HTML (a landing de anúncio: tira a requisição que bloqueia a renderização)
  *
  * Nome com hash = cache imutável de 1 ano (ver public/_headers).
  */
@@ -33,6 +35,7 @@ const entries = [
 ];
 
 const manifest = {};
+let siteCssText = '';
 for (const entry of entries) {
   const file = join(root, entry.in);
   if (!existsSync(file)) {
@@ -55,6 +58,7 @@ for (const entry of entries) {
     charset: 'utf8',
   });
   const output = result.outputFiles[0].contents;
+  if (entry.key === 'siteCss') siteCssText = result.outputFiles[0].text;
   const name = `${entry.key.replace(/(Js|Css)$/, '').toLowerCase()}.${hash(output)}.${entry.ext}`;
   writeFileSync(join(outDir, name), output);
   manifest[entry.key] = `/assets/app/${name}`;
@@ -65,3 +69,8 @@ for (const entry of entries) {
 const manifestFile = join(genDir, 'assets.ts');
 const manifestSrc = `// Gerado por scripts/build.mjs — não edite.\nexport const ASSETS = ${JSON.stringify(manifest, null, 2)} as const;\n`;
 if (!existsSync(manifestFile) || readFileSync(manifestFile, 'utf8') !== manifestSrc) writeFileSync(manifestFile, manifestSrc);
+
+// CSS do site em texto (para <style> embutido). Mesma regra: só regrava se mudou.
+const cssFile = join(genDir, 'site-css.ts');
+const cssSrc = `// Gerado por scripts/build.mjs — não edite.\nexport const SITE_CSS: string = ${JSON.stringify(siteCssText)};\n`;
+if (!existsSync(cssFile) || readFileSync(cssFile, 'utf8') !== cssSrc) writeFileSync(cssFile, cssSrc);

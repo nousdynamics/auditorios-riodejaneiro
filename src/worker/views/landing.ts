@@ -21,6 +21,14 @@ import { consultForm, faqList, icon, landingRoomCard, picture, preloadPhoto } fr
 export const RIO_LANDING_PATH = '/rio-de-janeiro';
 
 /**
+ * Dica de tamanho da foto do topo (é o LCP da página). No celular ela fica atrás de um degradê
+ * escuro de 35–94% e é ampliada (object-fit: cover num topo alto, com o formulário embaixo),
+ * então a versão de 480 px (15 KB) fica igual à de 800 px (34 KB). "160px" é proposital: com
+ * densidade de tela até 3x (iPhone, Android), 160 × 3 = 480 → o navegador escolhe a de 480 px.
+ */
+const HERO_SIZES = '(max-width: 760px) 160px, 100vw';
+
+/**
  * Tema da landing: o título e o texto de abertura acompanham o que a pessoa buscou, para quem
  * procurou "sala de treinamento" não cair numa página que só fala de "auditório".
  * Vem de `?tema=` (explícito) ou da palavra-chave do anúncio em `utm_term` (sufixo de URL do
@@ -110,7 +118,7 @@ export function rioLandingPage(ctx: RenderCtx, data: SiteData, theme: LandingThe
 
   const body = html`
 <section class="lp-hero" aria-labelledby="lp-title">
-  ${hero ? html`<div class="lp-hero__bg">${picture(hero, { sizes: '100vw', loading: 'eager', priority: true })}</div>` : ''}
+  ${hero ? html`<div class="lp-hero__bg">${picture(hero, { sizes: HERO_SIZES, loading: 'eager', priority: true })}</div>` : ''}
   <div class="lp-hero__inner">
     <div class="lp-hero__content">
       <p class="lp-hero__badge">${icon('pin')}${s.address.street}, Centro do Rio</p>
@@ -183,7 +191,8 @@ ${faqs.length
       description,
       path,
       jsonLd: [jsonLd],
-      head: hero ? preloadPhoto(hero, '100vw') : undefined,
+      head: hero ? preloadPhoto(hero, HERO_SIZES) : undefined,
+      inlineCss: true,
       bodyClass: 'page-lp',
       minimal: true,
       whatsappMessage: copy.whatsapp,

@@ -1,5 +1,6 @@
 import type { SiteSettings } from '../../shared/types';
 import { ASSETS } from '../generated/assets';
+import { SITE_CSS } from '../generated/site-css';
 import { type SafeHtml, html, jsonScript, raw } from '../lib/html';
 import { fullAddress, icon, phoneDisplay, whatsappUrl } from './ui';
 
@@ -20,6 +21,12 @@ export interface PageMeta {
   minimal?: boolean;
   /** Mensagem pronta do botão flutuante do WhatsApp nesta página (padrão: a das configurações). */
   whatsappMessage?: string;
+  /**
+   * Embute o site.css no HTML (<style>) em vez do <link>. Só na landing de anúncio: quem chega
+   * pelo clique quase sempre vê uma página só, então tirar a requisição que bloqueia a
+   * renderização vale mais que o cache do arquivo.
+   */
+  inlineCss?: boolean;
 }
 
 export interface RenderCtx {
@@ -50,12 +57,17 @@ const SPECULATION = {
 };
 
 /**
- * Google Tag Manager. Mesmo snippet do contêiner (dataLayer + gtag('js')), com duas
- * diferenças: o gtm.js recebe o nonce da CSP (o GTM repassa às tags HTML personalizadas)
- * e, em páginas pré-renderizadas pelas Speculation Rules, só carrega quando a pessoa
- * abre a página — evita contar visitas que não aconteceram.
+ * Google Tag Manager. Mesmo snippet do contêiner (dataLayer + gtag('js')), com três
+ * diferenças:
+ * - o gtm.js recebe o nonce da CSP (o GTM repassa às tags HTML personalizadas);
+ * - só é baixado depois do evento load (página pronta): os ~380 KB do GTM + gtag deixam de
+ *   disputar banda e processamento com a foto do topo, as fontes e o formulário. O dataLayer
+ *   existe desde o início, então eventos enviados antes (lead_enviado etc.) ficam na fila e
+ *   são processados quando o GTM chega;
+ * - em páginas pré-renderizadas pelas Speculation Rules, espera a pessoa abrir a página —
+ *   evita contar visitas que não aconteceram.
  */
-function gtmHead(id: string, nonce: string): SafeHtml {
+export function gtmHead(id: string, nonce: string): SafeHtml {
   const src = `https://www.googletagmanager.com/gtm.js?id=${id}`;
   return raw(`<link rel="preconnect" href="https://www.googletagmanager.com">
 <script nonce="${nonce}">
@@ -70,8 +82,12 @@ function gtag(){dataLayer.push(arguments);}
     s.nonce = '${nonce}';
     document.head.appendChild(s);
   };
-  if (document.prerendering) document.addEventListener('prerenderingchange', load, { once: true });
-  else load();
+  var start = function(){
+    if (document.readyState === 'complete') load();
+    else window.addEventListener('load', load, { once: true });
+  };
+  if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true });
+  else start();
 })();
 </script>`);
 }
@@ -146,7 +162,7 @@ ${s.address.lat != null && s.address.lng != null ? html`<meta name="geo.position
 <link rel="preload" href="/assets/fonts/hanken-grotesk-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/newsreader-var.woff2" as="font" type="font/woff2" crossorigin>
 ${meta.head ?? ''}
-<link rel="stylesheet" href="${ASSETS.siteCss}">
+${meta.inlineCss && SITE_CSS && !SITE_CSS.includes('</style') ? html`<style>${raw(SITE_CSS)}</style>` : html`<link rel="stylesheet" href="${ASSETS.siteCss}">`}
 <link rel="modulepreload" href="${ASSETS.siteJs}" nonce="${ctx.nonce}">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

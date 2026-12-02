@@ -121,6 +121,8 @@ Os originais ficam em `media-src/`; as versões otimizadas que o site usa ficam 
 
 O contêiner fica na variável `GTM_ID` do `wrangler.jsonc` (hoje `GTM-5GZWSDV7`; vazio = sem GTM). Ele não carrega em `localhost`, para testes locais não contarem como visita, e, em páginas pré-renderizadas pelas Speculation Rules, só carrega quando a pessoa abre a página.
 
+Por desempenho, o `gtm.js` só é baixado depois do evento `load` (página pronta): os ~380 KB do GTM + gtag não disputam banda com a foto do topo, as fontes e o formulário. O `dataLayer` existe desde o início, então eventos enviados antes (como `lead_enviado`) ficam na fila e são processados quando o GTM chega. Efeito colateral: quem fecha a página antes do `load` (menos de ~1 s) não vira visita no GA4; os cliques continuam contados no Google Ads. Ver `gtmHead()` em `src/worker/views/layout.ts`.
+
 A CSP das páginas usa um nonce por resposta com `'strict-dynamic'`: tudo o que o GTM carregar (GA4, Google Ads, Meta, tags HTML personalizadas) é liberado sem precisar listar domínios, e script injetado sem o nonce continua bloqueado. Ver `siteCsp()` em `src/worker/lib/http.ts`.
 
 ## Microsoft Clarity
@@ -205,6 +207,7 @@ Segurança: senhas com PBKDF2-SHA256; sessão em cookie `__Host-` HttpOnly, Secu
 - Fotos AVIF + WebP em 480/800/1152 px com `srcset`, placeholder borrado embutido e `preload` da imagem principal; vídeo de 11 s com VP9 e H.264 (~500 KB cada), carregado só quando aparece na tela e com suporte a Range (Safari/iOS).
 - Fontes variáveis subsetadas, auto-hospedadas e pré-carregadas, com fallback de métricas ajustadas (menos salto de layout).
 - CSS/JS com hash no nome e cache imutável; Speculation Rules pré-carregam as páginas internas ao passar o mouse.
+- Landing de anúncio (`/rio-de-janeiro`): CSS embutido no HTML (`inlineCss`, gerado pelo build em `src/worker/generated/site-css.ts`), sem a requisição que bloqueia a renderização; no celular, a foto do topo usa a versão de 480 px (fica atrás do degradê escuro).
 - Animações respeitam `prefers-reduced-motion`; o vídeo não toca sozinho com economia de dados.
 
 ## Conteúdo a confirmar com a InterFISIO

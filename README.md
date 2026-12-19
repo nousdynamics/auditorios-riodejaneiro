@@ -10,7 +10,7 @@ Site ([auditorioriodejaneiro.com.br](https://auditorioriodejaneiro.com.br)) e pa
 
 | Rota | O que é |
 | --- | --- |
-| `/` | Home: hero, planejador de assentos, auditórios, vídeo, usos, pacote corporativo, consulta, localização, FAQ |
+| `/` | Home: hero, auditórios, vídeos dos espaços, planejador de assentos, vídeo panorâmico, usos, pacote corporativo, consulta, localização, FAQ |
 | `/auditorios` | Lista com filtro por participantes e tabela comparativa |
 | `/auditorios/:slug` | Página da sala: galeria com lightbox, ficha, "Em resumo", recursos, formatos, FAQ, consulta |
 | `/pacote-corporativo` | Andar completo, com planta ilustrativa interativa |
@@ -125,6 +125,7 @@ Nome do arquivo = endereço público: descreva a sala, o que aparece e o lugar, 
 | Conteúdo | Onde aparece | Onde editar |
 |---|---|---|
 | Fotos das salas | galeria de `/auditorios/:slug` | painel → Fotos |
+| Vídeos dos Auditórios 1 e 2 e da recepção | "Conheça os espaços por dentro", na home (com link para a página de cada um) | `src/worker/media-library.ts` |
 | Vídeos dos Auditórios 1 e 2 | "Veja o Auditório … por dentro", na página da sala | `src/worker/media-library.ts` |
 | Recepção e sala para treinamentos (fotos e vídeos) | "Recepção e salas por dentro", em `/pacote-corporativo` | `src/worker/media-library.ts` |
 

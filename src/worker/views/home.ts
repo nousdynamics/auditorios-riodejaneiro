@@ -1,9 +1,10 @@
 import type { Room } from '../../shared/types';
 import type { SiteData } from '../data';
 import { type SafeHtml, html, jsonScript, raw } from '../lib/html';
+import { roomVideos, spaceVideos } from '../media-library';
 import { faqPage, graph, organizationGraph, roomItemList, roomPlace, webPage } from '../seo/schema';
 import { type RenderCtx, layout } from './layout';
-import { consultForm, faqList, icon, mapsEmbedUrl, mapsUrl, picture, preloadPhoto, roomCard, steps, wazeUrl } from './ui';
+import { consultForm, faqList, icon, mapsEmbedUrl, mapsUrl, picture, preloadPhoto, roomCard, steps, videoFigure, wazeUrl } from './ui';
 
 const HERO_SIZES = '(min-width: 1100px) 460px, (min-width: 760px) 40vw, 88vw';
 
@@ -51,6 +52,30 @@ export function seatPlanner(rooms: Room[]): SafeHtml {
 </section>`;
 }
 
+/**
+ * Vídeos reais das salas e da recepção, cada um com link para a sua página. O VideoObject
+ * fica só na página de destino, para o Google saber qual é a principal de cada vídeo.
+ */
+export function insideSection(rooms: Room[]): SafeHtml | '' {
+  const clips = rooms.flatMap((r) =>
+    roomVideos(r)
+      .slice(0, 1)
+      .map((v) => videoFigure(v, { heading: 'h3', title: `${r.name} por dentro`, lazyPoster: true, link: { href: `/auditorios/${r.slug}`, label: `Ver fotos do ${r.name}` } })),
+  );
+  if (!clips.length) return '';
+  const [reception] = spaceVideos();
+  return html`<section class="section inside-home" id="por-dentro" aria-labelledby="dentro-title">
+  <header class="section__head">
+    <h2 id="dentro-title" class="section__title">Conheça os espaços por dentro</h2>
+    <p class="section__lead">Vídeos curtos gravados nas salas e na recepção, sem som. Veja como é o lugar antes de agendar.</p>
+  </header>
+  <div class="clips clips--row">
+    ${clips}
+    ${reception ? videoFigure(reception, { heading: 'h3', title: 'Recepção', lazyPoster: true, link: { href: '/pacote-corporativo#por-dentro', label: 'Conhecer o andar completo' } }) : ''}
+  </div>
+</section>`;
+}
+
 export function homePage(ctx: RenderCtx, data: SiteData): SafeHtml {
   const { settings: s, rooms, faqs } = data;
   const base = ctx.base;
@@ -95,6 +120,8 @@ export function homePage(ctx: RenderCtx, data: SiteData): SafeHtml {
   </div>
   <p class="rooms__more"><a class="link-arrow" href="/auditorios">Comparar os auditórios lado a lado ${icon('arrow')}</a></p>
 </section>
+
+${insideSection(rooms)}
 
 ${seatPlanner(rooms)}
 

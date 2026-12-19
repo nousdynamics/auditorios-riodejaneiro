@@ -519,6 +519,23 @@ function gallery(): void {
 // ---------------------------------------------------------------------------
 // Vídeo: só carrega/toca quando visível; respeita economia de dados e movimento reduzido
 // ---------------------------------------------------------------------------
+function posters(): void {
+  const items = $$<HTMLVideoElement>('video[data-poster]');
+  if (!items.length) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        const video = target as HTMLVideoElement;
+        video.poster = video.dataset.poster ?? '';
+        io.unobserve(video);
+      }
+    },
+    { rootMargin: '600px' },
+  );
+  items.forEach((v) => io.observe(v));
+}
+
 function videos(): void {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   for (const video of $$<HTMLVideoElement>('video[data-autoplay-visible]')) {
@@ -751,6 +768,7 @@ consultForm();
 formDialog();
 cookieNote();
 gallery();
+posters();
 videos();
 maps();
 floorPlan();

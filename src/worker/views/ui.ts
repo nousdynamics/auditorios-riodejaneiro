@@ -136,16 +136,18 @@ export function photoFigure(p: Photo, caption: string, sizes: string): SafeHtml 
 /**
  * Vídeo do espaço: só baixa quando a pessoa aperta play (preload="none") e tem a descrição
  * em texto ao lado, para quem não assiste e para buscadores e assistentes de IA.
+ * `lazyPoster`: a capa só baixa perto da tela (site.ts), porque o navegador não adia `poster`.
  */
-export function videoFigure(v: SiteVideo, opts: { heading?: 'h3' } = {}): SafeHtml {
+export function videoFigure(v: SiteVideo, opts: { heading?: 'h3'; title?: string; link?: { href: string; label: string }; lazyPoster?: boolean } = {}): SafeHtml {
   const urls = videoUrls(v);
+  const title = opts.title ?? v.name;
   return html`<figure class="clip">
-    <video class="clip__media" controls muted playsinline preload="none" poster="${urls.poster}" width="${VIDEO_SIZE.w}" height="${VIDEO_SIZE.h}" aria-label="${v.name}">
+    <video class="clip__media" controls muted playsinline preload="none" ${raw(opts.lazyPoster ? 'data-poster' : 'poster')}="${urls.poster}" width="${VIDEO_SIZE.w}" height="${VIDEO_SIZE.h}" aria-label="${v.name}">
       <source src="${urls.webm}" type="video/webm">
       <source src="${urls.mp4}" type="video/mp4">
       <a href="${urls.mp4}">${v.name}</a>
     </video>
-    <figcaption>${opts.heading ? html`<h3>${v.name}</h3>` : html`<strong>${v.name}</strong>`}<span>${v.description}</span></figcaption>
+    <figcaption>${opts.heading ? html`<h3>${title}</h3>` : html`<strong>${title}</strong>`}<span>${v.description}</span>${opts.link ? html`<a class="link-arrow" href="${opts.link.href}">${opts.link.label} ${icon('arrow')}</a>` : ''}</figcaption>
   </figure>`;
 }
 

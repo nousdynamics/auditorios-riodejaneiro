@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, SEED_FAQS, SEED_ROOMS } from '../src/worker/db/seed';
 import lqip from '../src/worker/lqip.json';
 import { SITE_VIDEOS, SPACE_PHOTOS, isoDuration, roomVideos, spaceVideos, videoUrls } from '../src/worker/media-library';
 import { llmsTxt, sitemapXml } from '../src/worker/seo/files';
+import { homePage } from '../src/worker/views/home';
 import { corporatePage, roomPage } from '../src/worker/views/pages';
 import { photoUrls } from '../src/worker/views/ui';
 
@@ -111,6 +112,33 @@ describe('páginas', () => {
     const page = corporatePage(ctx('/pacote-corporativo'), data);
     expect(jsonLd(page).filter((n) => n['@type'] === 'VideoObject')).toHaveLength(spaceVideos().length);
     for (const p of SPACE_PHOTOS) expect(String(page)).toContain(p.alt);
+  });
+});
+
+describe('home: "Conheça os espaços por dentro"', () => {
+  const section = (list: Room[]) => String(homePage(ctx('/'), { ...data, rooms: list })).match(/<section[^>]*id="por-dentro"[\s\S]*?<\/section>/)?.[0];
+
+  it('mostra os vídeos dos Auditórios 1 e 2 e da recepção, cada um com link para a sua página', () => {
+    const out = section(rooms)!;
+    expect(out.match(/<video /g)).toHaveLength(3);
+    for (const v of [...roomVideos(rooms[0]), ...roomVideos(rooms[1]), spaceVideos()[0]]) {
+      expect(out).toContain(`<source src="/assets/video/${v.file}.mp4"`);
+      expect(out).toContain(v.description);
+    }
+    for (const href of ['/auditorios/auditorio-1', '/auditorios/auditorio-2', '/pacote-corporativo#por-dentro']) expect(out).toContain(`href="${href}"`);
+  });
+  it('não pesa no carregamento: vídeo só no play e capa só perto da tela', () => {
+    const out = section(rooms)!;
+    expect(out.match(/preload="none"/g)).toHaveLength(3);
+    expect(out.match(/data-poster="/g)).toHaveLength(3);
+    expect(out).not.toContain(' poster="');
+  });
+  it('sala fora do ar some da seção; sem nenhuma sala com vídeo, a seção não aparece', () => {
+    expect(section(rooms.slice(1))).not.toContain('/auditorios/auditorio-1');
+    expect(section(rooms.slice(2))).toBeUndefined();
+  });
+  it('o VideoObject fica só na página de cada vídeo', () => {
+    expect(jsonLd(homePage(ctx('/'), data)).some((n) => n['@type'] === 'VideoObject')).toBe(false);
   });
 });
 

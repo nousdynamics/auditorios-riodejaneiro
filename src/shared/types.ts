@@ -5,7 +5,8 @@
 
 /**
  * Foto de uma sala.
- * - `static:<nome>`  → arquivos em /assets/img/<nome>-{480,800,1152}.{avif,webp} (fotos do projeto)
+ * - `static:<nome>`  → arquivos em /assets/img/<nome>-{480,800,1152}.{avif,webp} (fotos do projeto;
+ *   originais com menos de 1152 px usam a própria largura como a maior versão)
  * - `r2:<chave>`     → arquivos no R2 servidos em /media/<chave>-{720,1600}.webp (enviadas pelo painel)
  */
 export interface Photo {

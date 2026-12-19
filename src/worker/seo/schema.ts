@@ -4,13 +4,45 @@
  * a entenderem que salas, FAQ e páginas pertencem ao mesmo local.
  */
 import { AMENITIES } from '../../shared/catalog';
-import type { Faq, Room, SiteSettings } from '../../shared/types';
+import type { Faq, Photo, Room, SiteSettings } from '../../shared/types';
+import { type SiteVideo, VIDEO_SIZE, isoDuration, videoUrls } from '../media-library';
 import { absoluteImage, phoneE164, priceList } from '../views/ui';
 
 export const venueId = (base: string) => `${base}/#venue`;
 export const orgId = (base: string) => `${base}/#organization`;
 export const websiteId = (base: string) => `${base}/#website`;
 export const roomId = (base: string, r: Room) => `${base}/auditorios/${r.slug}#place`;
+
+/** Foto com legenda e tamanho (Google Imagens e assistentes leem a legenda junto com a foto). */
+export function imageObject(base: string, p: Photo) {
+  const url = absoluteImage(p, base);
+  return { '@type': 'ImageObject', url, contentUrl: url, ...(p.alt ? { caption: p.alt } : {}), width: p.w, height: p.h };
+}
+
+export const videoId = (base: string, path: string, v: SiteVideo) => `${base}${path}#${v.file}`;
+
+/** `placeId` = sala filmada; sem ele, o vídeo é do espaço como um todo. */
+export function videoObject(base: string, path: string, v: SiteVideo, placeId = venueId(base)) {
+  const urls = videoUrls(v);
+  return {
+    '@type': 'VideoObject',
+    '@id': videoId(base, path, v),
+    name: v.name,
+    description: v.description,
+    thumbnailUrl: [base + urls.poster],
+    uploadDate: v.uploadDate,
+    duration: isoDuration(v.seconds),
+    contentUrl: base + urls.mp4,
+    encodingFormat: 'video/mp4',
+    width: VIDEO_SIZE.w,
+    height: VIDEO_SIZE.h,
+    inLanguage: 'pt-BR',
+    isFamilyFriendly: true,
+    about: { '@id': placeId },
+    contentLocation: { '@id': placeId },
+    publisher: { '@id': orgId(base) },
+  };
+}
 
 function postalAddress(s: SiteSettings) {
   const a = s.address;
@@ -102,7 +134,7 @@ export function roomPlace(base: string, s: SiteSettings, r: Room) {
     name: `${r.name} — ${s.brandName}`,
     description: r.summary || r.description.slice(0, 300),
     url: `${base}/auditorios/${r.slug}`,
-    image: r.photos.map((p) => absoluteImage(p, base)),
+    image: r.photos.map((p) => imageObject(base, p)),
     address: postalAddress(s),
     ...geo(s),
     containedInPlace: { '@id': venueId(base) },

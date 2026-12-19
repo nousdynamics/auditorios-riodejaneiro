@@ -33,13 +33,14 @@ src/
     db/              bootstrap do schema, seed inicial, consultas SQL
     auth.ts          login, sessões, bloqueio por tentativas
     validate.ts      validação de toda entrada
+    media-library.ts vídeos do espaço e fotos da recepção (textos usados na página e no SEO)
   client/
     site.ts          interações do site (planejador, formulário, galeria, animações)
     admin.ts + admin/  painel (SPA em TypeScript puro)
   styles/            site.css e admin.css
   shared/            tipos e catálogos (recursos, formatos) usados nos dois lados
 migrations/          schema SQL do D1
-media-src/           originais das fotos (fonte da verdade)
+media-src/           originais das fotos e, em videos/, dos vídeos (fonte da verdade)
 public/              arquivos estáticos já otimizados
 scripts/
   build.mjs          gera CSS/JS com hash (roda sozinho no dev e no deploy)
@@ -111,11 +112,25 @@ O nome no logo horizontal está em contornos (Hanken Grotesk 800), então o SVG 
 
 ## Fotos dos auditórios
 
-`public/fotos/auditorios/` tem as fotos dos 4 auditórios em tamanho cheio (1152×1536), em JPG e WebP, sem metadados da câmera (EXIF/GPS), para usar em outros materiais:
+`public/fotos/auditorios/` tem as fotos dos auditórios e da recepção em tamanho cheio, em JPG e WebP, sem metadados da câmera (EXIF/GPS), para usar em outros materiais:
 - local: `http://localhost:8787/fotos/auditorios/auditorio-1.jpg` (com `npm run dev`);
 - no ar: `https://auditorioriodejaneiro.com.br/fotos/auditorios/auditorio-1.jpg`.
 
 Os originais ficam em `media-src/`; as versões otimizadas que o site usa ficam em `public/assets/img/`. Fotos enviadas pelo painel ficam no R2 (`/media/...`), não nesta pasta.
+
+### Vídeos e fotos novas
+
+Nome do arquivo = endereço público: descreva a sala, o que aparece e o lugar, em minúsculas e com hífens (ex.: `auditorio-2-tela-projecao-area-livre-centro-rj`).
+
+| Conteúdo | Onde aparece | Onde editar |
+|---|---|---|
+| Fotos das salas | galeria de `/auditorios/:slug` | painel → Fotos |
+| Vídeos dos Auditórios 1 e 2 | "Veja o Auditório … por dentro", na página da sala | `src/worker/media-library.ts` |
+| Recepção e sala para treinamentos (fotos e vídeos) | "Recepção e salas por dentro", em `/pacote-corporativo` | `src/worker/media-library.ts` |
+
+Para incluir um vídeo: salve o original em `media-src/videos/`, acrescente o nome em `CLIPS` (`scripts/optimize-media.mjs`), rode `node scripts/optimize-media.mjs clips` e descreva-o em `SITE_VIDEOS`. O texto vai para a página, o `VideoObject`, o sitemap e o `llms.txt`.
+
+Os originais entram no repositório, que é público: tire antes áudio, metadados e o que não deve ser publicado. Nos vídeos e na foto da recepção, o trecho com o cartaz do QR code do Wi-Fi foi cortado.
 
 ## Google Tag Manager
 
@@ -200,7 +215,8 @@ Segurança: senhas com PBKDF2-SHA256; sessão em cookie `__Host-` HttpOnly, Secu
 - JSON-LD conectado por `@id`: `Organization`, `LocalBusiness + EventVenue` (endereço, geo, recursos, capacidade), cada sala como `EventVenue/Place` (com `Offer` quando os valores são publicados), `FAQPage`, `BreadcrumbList`, `ItemList`, `Service` e `speakable`.
 - Blocos de resposta direta ("Em resumo") e FAQ por sala para buscadores de IA e assistentes de voz.
 - `llms.txt` e `llms-full.txt` com fatos, salas, FAQ e contatos; `robots.txt` libera explicitamente os robôs de IA e bloqueia `/admin` e `/api`.
-- `sitemap.xml` com imagens e `lastmod` real das salas.
+- `VideoObject` (capa, duração, data, arquivo) para cada vídeo e `ImageObject` com legenda para cada foto; a descrição do vídeo também aparece em texto na página.
+- `sitemap.xml` com imagens, vídeos e `lastmod` real das salas.
 
 ## Desempenho
 
@@ -217,6 +233,7 @@ Os textos e fotos vieram do site original. Estes dados não existiam lá e foram
 - Capacidade real de cada auditório (todas começaram com "30 a 50", que era a faixa geral do site).
 - Área (m²), andar de cada sala e formatos de montagem.
 - Valores (ficam "sob consulta" até serem publicados).
+- A sala com braços brancos e ar-condicionado entre as janelas (foto e vídeo "sala-treinamento…") não corresponde a nenhum dos 4 auditórios cadastrados. Está em `/pacote-corporativo` sem número; se for outro auditório, cadastre no painel.
 - Distância até o Museu do Amanhã: o site original diz "cerca de 100 metros"; pelo mapa, a Rua São Bento fica a algumas centenas de metros. Ajuste em **Configurações → Localização** se for o caso.
 - CEP (o campo existe e entra no JSON-LD quando preenchido).
 - A imagem da seção "O que você quer realizar" é ilustrativa (como no original) e está identificada assim na página.

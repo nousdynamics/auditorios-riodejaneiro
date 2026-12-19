@@ -2,6 +2,7 @@ import { ACTIVITIES, AMENITIES, CORPORATE_SPACE, GUIDANCE_SPACE, LAYOUTS, MODALI
 import type { Faq, Photo, Room, SiteSettings } from '../../shared/types';
 import { type SafeHtml, html, raw } from '../lib/html';
 import lqip from '../lqip.json';
+import { type SiteVideo, VIDEO_SIZE, videoUrls } from '../media-library';
 
 // ---------------------------------------------------------------------------
 // Formatação
@@ -91,7 +92,9 @@ const LQIP = lqip as Record<string, string>;
 export function photoUrls(p: Photo): { avif?: string; webp: string; fallback: string; largest: string } {
   if (p.src.startsWith('static:')) {
     const name = p.src.slice(7);
-    const widths = STATIC_WIDTHS.filter((w) => w <= p.w || w === STATIC_WIDTHS[0]);
+    // maior versão = 1152 px ou a largura original, quando a foto é menor (ver scripts/optimize-media.mjs)
+    const max = Math.min(p.w, STATIC_WIDTHS.at(-1)!);
+    const widths = [...STATIC_WIDTHS.filter((w) => w < max), max];
     const set = (ext: string) => widths.map((w) => `/assets/img/${name}-${w}.${ext} ${w}w`).join(', ');
     return { avif: set('avif'), webp: set('webp'), fallback: `/assets/img/${name}-800.webp`, largest: `/assets/img/${name}-${widths.at(-1)}.webp` };
   }
@@ -120,6 +123,30 @@ export function picture(
     <source type="image/webp" srcset="${urls.webp}" sizes="${opts.sizes}">
     <img src="${urls.fallback}" alt="${opts.alt ?? p.alt}" width="${p.w}" height="${p.h}" loading="${opts.loading ?? 'lazy'}" decoding="${opts.priority ? 'sync' : 'async'}"${raw(opts.priority ? ' fetchpriority="high"' : '')}${style ? html` style="${style}"` : ''}>
   </picture>`;
+}
+
+/** Foto com legenda curta (o alt descreve a imagem; a legenda não o repete, para o leitor de tela não ler duas vezes). */
+export function photoFigure(p: Photo, caption: string, sizes: string): SafeHtml {
+  return html`<figure class="clip">
+    ${picture(p, { sizes, className: 'ph clip__media' })}
+    <figcaption>${caption}</figcaption>
+  </figure>`;
+}
+
+/**
+ * Vídeo do espaço: só baixa quando a pessoa aperta play (preload="none") e tem a descrição
+ * em texto ao lado, para quem não assiste e para buscadores e assistentes de IA.
+ */
+export function videoFigure(v: SiteVideo, opts: { heading?: 'h3' } = {}): SafeHtml {
+  const urls = videoUrls(v);
+  return html`<figure class="clip">
+    <video class="clip__media" controls muted playsinline preload="none" poster="${urls.poster}" width="${VIDEO_SIZE.w}" height="${VIDEO_SIZE.h}" aria-label="${v.name}">
+      <source src="${urls.webm}" type="video/webm">
+      <source src="${urls.mp4}" type="video/mp4">
+      <a href="${urls.mp4}">${v.name}</a>
+    </video>
+    <figcaption>${opts.heading ? html`<h3>${v.name}</h3>` : html`<strong>${v.name}</strong>`}<span>${v.description}</span></figcaption>
+  </figure>`;
 }
 
 /** <link rel=preload> para a imagem LCP. */

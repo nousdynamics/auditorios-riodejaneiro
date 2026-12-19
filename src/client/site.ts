@@ -467,7 +467,7 @@ function gallery(): void {
     index = (i + slides.length) % slides.length;
     slides.forEach((s, k) => {
       s.classList.toggle('is-active', k === index);
-      s.toggleAttribute('aria-hidden', k !== index);
+      s.inert = k !== index; // fora do foco e do leitor de tela
     });
     thumbs.forEach((t, k) => t.setAttribute('aria-selected', String(k === index)));
     if (counter) counter.textContent = String(index + 1);

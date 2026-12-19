@@ -95,21 +95,43 @@ const room = (n: number, data: Partial<SeedRoom> & Pick<SeedRoom, 'tagline' | 's
   ...data,
 });
 
-const photo = (name: string, alt: string) => ({ src: `static:${name}`, alt, w: 1152, h: 1536 });
+const photo = (name: string, alt: string, w = 1152, h = 1536) => ({ src: `static:${name}`, alt, w, h });
 
 export const SEED_ROOMS: SeedRoom[] = [
   room(1, {
     tagline: 'Para ensinar e compartilhar.',
     summary: 'Cadeiras com prancheta voltadas para a tela de projeção, com quadros brancos dos dois lados. Indicado para aulas, cursos e apresentações.',
     description: `O Auditório 1 foi montado para aulas e apresentações: as cadeiras com prancheta ficam voltadas para a tela de projeção, com quadros brancos dos dois lados e datashow.\n\n${BASE_DESCRIPTION}`,
-    photos: [photo('auditorio-1', 'Auditório 1 com cadeiras com prancheta, tela de projeção e quadro branco')],
+    photos: [
+      photo('auditorio-1', 'Auditório 1 com cadeiras com prancheta, tela de projeção e quadro branco'),
+      photo(
+        'auditorio-1-cadeiras-prancheta-quadro-branco-centro-rj',
+        'Auditório 1 visto do fundo, com fileiras de cadeiras com prancheta voltadas para o quadro branco e bolas de exercício na lateral',
+        960,
+        1280,
+      ),
+    ],
     amenities: ['cadeiras-prancheta', 'projetor', 'tela-projecao', 'quadro-branco', 'climatizacao', 'copa', 'banheiro'],
   }),
   room(2, {
     tagline: 'Para reunir e desenvolver.',
     summary: 'Tela de projeção, quadro branco e área frontal livre para demonstrações. Indicado para treinamentos e encontros com parte prática.',
     description: `O Auditório 2 tem área frontal livre diante da tela de projeção e do quadro branco, o que facilita demonstrações e atividades em que o instrutor circula pela sala.\n\n${BASE_DESCRIPTION}`,
-    photos: [photo('auditorio-2', 'Auditório 2 com cadeiras com prancheta, tela de projeção, quadro branco e área frontal livre')],
+    photos: [
+      photo('auditorio-2', 'Auditório 2 com cadeiras com prancheta, tela de projeção, quadro branco e área frontal livre'),
+      photo(
+        'auditorio-2-plateia-cadeiras-prancheta-centro-rj',
+        'Plateia do Auditório 2 vista da frente, com fileiras de cadeiras com prancheta, projetor no teto e ar-condicionado',
+        960,
+        1280,
+      ),
+      photo(
+        'auditorio-2-tela-projecao-area-livre-centro-rj',
+        'Frente do Auditório 2 com tela de projeção, quadro branco, mesa de apoio e área livre para demonstrações',
+        960,
+        1280,
+      ),
+    ],
     amenities: ['cadeiras-prancheta', 'projetor', 'tela-projecao', 'quadro-branco', 'climatizacao', 'copa', 'banheiro'],
   }),
   room(3, {

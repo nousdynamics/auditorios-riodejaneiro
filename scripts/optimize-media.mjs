@@ -7,6 +7,8 @@
  * - Fotos: AVIF + WebP em 480/800/1152 px, sem EXIF (o layout usa <picture> + srcset).
  * - OG image 1200x630 e ícones (favicon SVG, PNG 180/192/512, maskable).
  * - Vídeo: tour curto (Ken Burns) feito com as fotos, VP9 (WebM) + H.264 (MP4, faststart) + poster.
+ * - Clipes: vídeos reais de media-src/videos/, verticais, sem áudio, VP9 + H.264 + poster (WebP).
+ * - Fotos em tamanho cheio (JPG + WebP) em public/fotos/auditorios/; não recria as que já existem.
  * - Fontes: subset Latin-1 + pontuação dos WOFF2 variáveis do @fontsource (Português completo).
  *
  * Requer: sharp (devDependency), ffmpeg no PATH (opcional, pula o vídeo se faltar)
@@ -23,12 +25,32 @@ const SRC = join(root, 'media-src');
 const OUT_IMG = join(root, 'public/assets/img');
 const OUT_VIDEO = join(root, 'public/assets/video');
 const OUT_FONTS = join(root, 'public/assets/fonts');
+const OUT_FULL = join(root, 'public/fotos/auditorios');
 const PUBLIC = join(root, 'public');
 
-for (const dir of [OUT_IMG, OUT_VIDEO, OUT_FONTS]) mkdirSync(dir, { recursive: true });
+for (const dir of [OUT_IMG, OUT_VIDEO, OUT_FONTS, OUT_FULL]) mkdirSync(dir, { recursive: true });
 
 const WIDTHS = [480, 800, 1152];
-const PHOTOS = ['auditorio-1', 'auditorio-2', 'auditorio-3', 'auditorio-4'];
+// Nome do arquivo = endereço público da imagem: descreve a sala, o que aparece e o lugar.
+const PHOTOS = [
+  'auditorio-1',
+  'auditorio-2',
+  'auditorio-3',
+  'auditorio-4',
+  'auditorio-1-cadeiras-prancheta-quadro-branco-centro-rj',
+  'auditorio-2-plateia-cadeiras-prancheta-centro-rj',
+  'auditorio-2-tela-projecao-area-livre-centro-rj',
+  'recepcao-auditorios-rua-sao-bento-centro-rj',
+  'sala-treinamento-tela-projecao-rua-sao-bento-centro-rj',
+];
+/** Vídeos reais: nome do arquivo e segundo usado como capa. Textos em src/worker/media-library.ts. */
+const CLIPS = [
+  ['video-auditorio-1-centro-rj', 6],
+  ['video-auditorio-2-centro-rj', 12],
+  ['video-sala-treinamento-rua-sao-bento-centro-rj', 13.4],
+  ['video-recepcao-auditorios-centro-rj', 2.2],
+  ['video-recepcao-sala-de-espera-centro-rj', 0.6],
+];
 const INK = '#123441';
 const TEAL = '#2BB3BD';
 const GOLD = '#E5BB65';
@@ -72,6 +94,20 @@ async function photos() {
   }
   writeFileSync(join(root, 'src/worker/lqip.json'), JSON.stringify(lqip, null, 2) + '\n');
   log('LQIP -> src/worker/lqip.json');
+}
+
+/** Fotos em tamanho cheio, para usar em outros materiais (Perfil da Empresa no Google, redes). */
+async function fullSize() {
+  console.log('Fotos em tamanho cheio');
+  for (const name of PHOTOS) {
+    const jpg = join(OUT_FULL, `${name}.jpg`);
+    const webp = join(OUT_FULL, `${name}.webp`);
+    if (existsSync(jpg) && existsSync(webp)) continue;
+    const base = sharp(join(SRC, `${name}.jpeg`)).rotate();
+    await base.clone().jpeg({ quality: 84, mozjpeg: true }).toFile(jpg);
+    await base.clone().webp({ quality: 82, effort: 6 }).toFile(webp);
+    log(`${name}: jpg ${kb(jpg)} | webp ${kb(webp)}`);
+  }
 }
 
 async function ogImage() {
@@ -204,6 +240,25 @@ function video() {
     });
 }
 
+async function clips() {
+  console.log('Clipes');
+  if (!hasBin('ffmpeg')) {
+    log('ffmpeg não encontrado — clipes ignorados');
+    return;
+  }
+  for (const [name, posterAt] of CLIPS) {
+    const input = join(SRC, 'videos', `${name}.mp4`);
+    const out = (ext) => join(OUT_VIDEO, `${name}.${ext}`);
+    // -an e -map_metadata -1: nada de áudio ambiente nem metadados do celular no site
+    const common = ['-hide_banner', '-loglevel', 'error', '-y', '-i', input, '-map', '0:v:0', '-an', '-map_metadata', '-1', '-vf', 'scale=576:1024:flags=lanczos,fps=30,setsar=1,format=yuv420p'];
+    execFileSync('ffmpeg', [...common, '-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '750k', '-maxrate', '950k', '-bufsize', '1900k', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '2', out('webm')], { stdio: 'inherit' });
+    execFileSync('ffmpeg', [...common, '-c:v', 'libx264', '-crf', '27', '-maxrate', '1000k', '-bufsize', '2000k', '-preset', 'slow', '-profile:v', 'high', '-movflags', '+faststart', out('mp4')], { stdio: 'inherit' });
+    const frame = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', String(posterAt), '-i', input, '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-'], { maxBuffer: 32 * 1024 * 1024 });
+    await sharp(frame).resize(576, 1024, { fit: 'cover' }).webp({ quality: 68, effort: 6, smartSubsample: true }).toFile(out('webp'));
+    log(`${name}: webm ${kb(out('webm'))} | mp4 ${kb(out('mp4'))} | poster ${kb(out('webp'))}`);
+  }
+}
+
 function fonts() {
   console.log('Fontes');
   const list = [
@@ -235,12 +290,14 @@ function fonts() {
   }
 }
 
-// Uso: node scripts/optimize-media.mjs [photos] [og] [icons] [fonts] [video]  (sem argumentos = tudo)
+// Uso: node scripts/optimize-media.mjs [photos] [full] [og] [icons] [fonts] [video] [clips]  (sem argumentos = tudo)
 const only = process.argv.slice(2);
 const run = (name) => only.length === 0 || only.includes(name);
 if (run('photos')) await photos();
+if (run('full')) await fullSize();
 if (run('og')) await ogImage();
 if (run('icons')) await icons();
 if (run('fonts')) fonts();
 if (run('video')) await video();
+if (run('clips')) await clips();
 console.log('Pronto.');

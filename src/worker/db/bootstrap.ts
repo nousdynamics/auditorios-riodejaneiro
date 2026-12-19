@@ -1,4 +1,5 @@
 import schemaSql from '../../../migrations/0001_schema.sql';
+import type { Photo } from '../../shared/types';
 import { INITIAL_ADMINS } from './initial-admin';
 import { createUser, findUserByEmail } from './repo';
 import { DEFAULT_SETTINGS, SEED_FAQS, SEED_ROOMS } from './seed';
@@ -7,7 +8,7 @@ import { DEFAULT_SETTINGS, SEED_FAQS, SEED_ROOMS } from './seed';
  * Aumente quando adicionar um arquivo em migrations/ (inclua-o em MIGRATIONS) ou um item em
  * CONTENT_PATCHES. Bancos já criados rodam de novo o schema (idempotente) e os patches.
  */
-export const SCHEMA_VERSION = '8';
+export const SCHEMA_VERSION = '9';
 const MIGRATIONS = [schemaSql];
 
 /**
@@ -80,6 +81,31 @@ async function rebrandV3(db: D1Database, now: string): Promise<void> {
     .prepare("UPDATE rooms SET photos = REPLACE(photos, ' da InterFISIO', ''), updated_at = ? WHERE photos LIKE '%da InterFISIO%'")
     .bind(now)
     .run();
+}
+
+const MAX_PHOTOS = 24; // mesmo limite do painel (validate.ts)
+
+/** Acrescenta no fim as fotos que faltam; null = nada a mudar. Capa, ordem e textos do painel ficam como estão. */
+export function mergePhotos(current: Photo[], extra: Photo[]): Photo[] | null {
+  const missing = extra.filter((p) => !current.some((c) => c.src === p.src)).slice(0, Math.max(0, MAX_PHOTOS - current.length));
+  return missing.length ? [...current, ...missing] : null;
+}
+
+/**
+ * v9: fotos novas das salas em bancos que já existem. Roda uma única vez (marcador em
+ * settings), então uma foto removida depois no painel não volta.
+ */
+async function addRoomPhotosV9(db: D1Database, now: string): Promise<void> {
+  const key = 'media_patch:v9';
+  if (await readMeta(db, key)) return;
+  for (const seed of SEED_ROOMS.filter((r) => r.photos.length > 1)) {
+    const row = await db.prepare('SELECT photos FROM rooms WHERE id = ?').bind(seed.id).first<{ photos: string }>();
+    const merged = row && mergePhotos(JSON.parse(row.photos) as Photo[], seed.photos.slice(1));
+    if (!merged) continue;
+    // photos = ? no WHERE: se outra requisição ou o painel mudou as fotos no meio, não sobrescreve
+    await db.prepare('UPDATE rooms SET photos = ?, updated_at = ? WHERE id = ? AND photos = ?').bind(JSON.stringify(merged), now, seed.id, row.photos).run();
+  }
+  await db.prepare('INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?,?,?)').bind(key, now, now).run();
 }
 
 let ready: Promise<void> | null = null;
@@ -191,6 +217,7 @@ async function bootstrap(db: D1Database): Promise<void> {
   }
 
   await rebrandV3(db, now);
+  await addRoomPhotosV9(db, now);
 
   // v4/v5: administradores iniciais com senha temporária, cada um criado uma única vez
   for (const admin of INITIAL_ADMINS) {

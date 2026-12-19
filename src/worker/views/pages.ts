@@ -3,7 +3,8 @@ import type { Room } from '../../shared/types';
 import type { SiteData } from '../data';
 import { ASSETS } from '../generated/assets';
 import { type SafeHtml, html, paragraphs, raw } from '../lib/html';
-import { breadcrumbs, faqPage, graph, organizationGraph, roomItemList, roomPlace, webPage } from '../seo/schema';
+import { RECEPTION_PHOTO, SPACE_PHOTOS, TRAINING_ROOM_PHOTO, roomVideos, spaceVideos } from '../media-library';
+import { breadcrumbs, faqPage, graph, imageObject, organizationGraph, roomId, roomItemList, roomPlace, videoId, videoObject, webPage } from '../seo/schema';
 import { corporateBand, finalCta, floorPlan, locationSection } from './home';
 import { type RenderCtx, brandMark, layout } from './layout';
 import {
@@ -19,12 +20,14 @@ import {
   icon,
   layoutList,
   phoneDisplay,
+  photoFigure,
   picture,
   preloadPhoto,
   priceList,
   roomCard,
   roomWhatsappMessage,
   steps,
+  videoFigure,
 } from './ui';
 
 // ---------------------------------------------------------------------------
@@ -112,6 +115,8 @@ function priceSummary(r: Room): string {
 
 export function roomFaqs(r: Room, s: SiteData['settings']) {
   const amenities = r.amenities.map((a) => AMENITIES[a].label.toLowerCase());
+  const [video] = roomVideos(r);
+  const photos = `${r.photos.length} ${r.photos.length === 1 ? 'foto' : 'fotos'}`;
   return [
     {
       question: `Quantas pessoas cabem no ${r.name}?`,
@@ -125,6 +130,14 @@ export function roomFaqs(r: Room, s: SiteData['settings']) {
       question: `Quais recursos o ${r.name} oferece?`,
       answer: amenities.length ? `${amenities.join(', ').replace(/, ([^,]*)$/, ' e $1')}.`.replace(/^./, (c) => c.toUpperCase()) : 'Consulte a equipe sobre os recursos disponíveis.',
     },
+    ...(video
+      ? [
+          {
+            question: `Como é o ${r.name} por dentro?`,
+            answer: `A página do ${r.name} tem ${photos} e um vídeo de ${video.seconds} segundos. ${video.description}`,
+          },
+        ]
+      : []),
     {
       question: `Como alugar o ${r.name}?`,
       answer: `Preencha o formulário nesta página com seu nome, e-mail, WhatsApp e o número de participantes. A equipe responde no WhatsApp com disponibilidade e valores; a locação pode ser por hora ou por turno.`,
@@ -147,6 +160,7 @@ export function roomPage(ctx: RenderCtx, data: SiteData, r: Room): SafeHtml {
   const faqs = roomFaqs(r, s);
   const others = rooms.filter((o) => o.id !== r.id);
   const cover = r.photos[0];
+  const videos = roomVideos(r);
   const sizes = '(min-width: 1100px) 680px, 94vw';
 
   const summary = `O ${r.name} da ${s.brandName} fica na ${s.address.street}, ${s.address.neighborhood}, ${s.address.city}, e recebe ${capacityText(r).toLowerCase()}. ${
@@ -173,7 +187,7 @@ export function roomPage(ctx: RenderCtx, data: SiteData, r: Room): SafeHtml {
       <div class="gallery" data-gallery>
         <div class="gallery__stage">
           ${r.photos.map(
-            (p, i) => html`<figure class="gallery__slide ${i === 0 ? 'is-active' : ''}" data-slide="${i}" ${raw(i === 0 ? '' : 'aria-hidden="true"')}>
+            (p, i) => html`<figure class="gallery__slide ${i === 0 ? 'is-active' : ''}" data-slide="${i}" ${raw(i === 0 ? '' : 'inert')}>
               <button class="gallery__zoom" type="button" data-lightbox="${i}" aria-label="Ampliar foto ${i + 1} de ${r.photos.length}">
                 ${picture(p, { sizes, loading: i === 0 ? 'eager' : 'lazy', priority: i === 0 })}
                 <span class="gallery__expand">${icon('expand')}</span>
@@ -213,6 +227,10 @@ export function roomPage(ctx: RenderCtx, data: SiteData, r: Room): SafeHtml {
         <h2 id="resumo-title" class="answer__title">Em resumo</h2>
         <p data-speakable>${summary}</p>
       </section>
+
+      ${videos.length
+        ? html`<section class="room-section room-video" id="video" aria-labelledby="video-title"><h2 id="video-title">Veja o ${r.name} por dentro</h2>${videos.map((v) => videoFigure(v, { heading: 'h3' }))}</section>`
+        : ''}
 
       <section class="room-section" aria-labelledby="sobre-title">
         <h2 id="sobre-title">Sobre o ${r.name.toLowerCase().startsWith('audit') ? 'auditório' : 'espaço'}</h2>
@@ -276,8 +294,13 @@ ${locationSection(s)}`;
 
   const jsonLd = graph(
     organizationGraph(base, s, rooms),
-    webPage(base, path, title, description, { mainEntity: { '@id': `${base}${path}#place` }, primaryImageOfPage: absoluteImage(cover, base) }),
+    webPage(base, path, title, description, {
+      mainEntity: { '@id': roomId(base, r) },
+      primaryImageOfPage: cover ? imageObject(base, cover) : absoluteImage(cover, base),
+      ...(videos.length ? { video: videos.map((v) => ({ '@id': videoId(base, path, v) })) } : {}),
+    }),
     roomPlace(base, s, r),
+    videos.map((v) => videoObject(base, path, v, roomId(base, r))),
     breadcrumbs(base, [
       { name: 'Início', path: '/' },
       { name: 'Auditórios', path: '/auditorios' },
@@ -315,6 +338,9 @@ export function corporatePage(ctx: RenderCtx, data: SiteData): SafeHtml {
   const description =
     'Alugue um andar completo no Centro do Rio: três salas/auditórios, recepção customizável com a sua marca, copa para coffee break e banheiro.';
   const cover = rooms[0]?.photos[0];
+  const videos = spaceVideos();
+  const [receptionVideo, loungeVideo, trainingVideo] = videos;
+  const clipSizes = '(min-width: 1100px) 360px, (min-width: 640px) 45vw, 92vw';
 
   const body = html`
 <section class="page-hero page-hero--dark">
@@ -342,6 +368,24 @@ export function corporatePage(ctx: RenderCtx, data: SiteData): SafeHtml {
       <li>${icon('check')}Cursos com turmas paralelas e uma recepção para credenciamento</li>
       <li>${icon('check')}Empresas que querem receber convidados com a própria identidade visual</li>
     </ul>
+  </div>
+</section>
+
+<section class="section inside" id="por-dentro" aria-labelledby="dentro-title">
+  <header class="section__head">
+    <h2 id="dentro-title" class="section__title">Recepção e salas por dentro</h2>
+    <p class="section__lead" data-speakable>As recepções têm mesa de atendimento e lugares de espera, e as salas já têm cadeiras com prancheta, tela de projeção e climatização. As imagens mostram a identidade visual atual; no pacote corporativo, a recepção pode ser adaptada à sua marca, conforme condições combinadas.</p>
+  </header>
+  <h3 class="inside__sub">Recepção e sala de espera</h3>
+  <div class="clips">
+    ${photoFigure(RECEPTION_PHOTO, `Recepção dos auditórios na ${s.address.street}, ${s.address.neighborhood} do Rio.`, clipSizes)}
+    ${videoFigure(receptionVideo)}
+    ${videoFigure(loungeVideo)}
+  </div>
+  <h3 class="inside__sub">Sala para cursos e treinamentos</h3>
+  <div class="clips">
+    ${photoFigure(TRAINING_ROOM_PHOTO, 'Sala montada para curso, com as cadeiras voltadas para a tela de projeção.', clipSizes)}
+    ${videoFigure(trainingVideo)}
   </div>
 </section>
 
@@ -374,7 +418,11 @@ ${finalCta(s)}`;
 
   const jsonLd = graph(
     organizationGraph(base, s, rooms),
-    webPage(base, path, title, description),
+    webPage(base, path, title, description, {
+      image: SPACE_PHOTOS.map((p) => imageObject(base, p)),
+      video: videos.map((v) => ({ '@id': videoId(base, path, v) })),
+    }),
+    videos.map((v) => videoObject(base, path, v)),
     {
       '@type': 'Service',
       '@id': `${base}${path}#service`,

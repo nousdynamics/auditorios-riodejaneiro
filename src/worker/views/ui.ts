@@ -2,7 +2,7 @@ import { ACTIVITIES, AMENITIES, CORPORATE_SPACE, GUIDANCE_SPACE, LAYOUTS, MODALI
 import type { Faq, Photo, Room, SiteSettings } from '../../shared/types';
 import { type SafeHtml, html, raw } from '../lib/html';
 import lqip from '../lqip.json';
-import { type SiteVideo, VIDEO_SIZE, videoUrls } from '../media-library';
+import { type SiteVideo, VIDEO_SIZE, roomVideos, videoUrls } from '../media-library';
 
 // ---------------------------------------------------------------------------
 // Formatação
@@ -201,14 +201,26 @@ export function landingRoomCard(r: Room, i: number): SafeHtml {
   </article>`;
 }
 
-export function roomCard(r: Room, i: number): SafeHtml {
+const CARD_SIZES = '(min-width: 1100px) 520px, (min-width: 720px) 45vw, 92vw';
+
+/**
+ * `slideshow` (home): as outras fotos da sala passam a cada 1 s e o card termina no vídeo da
+ * sala (site.ts). As fotos extras são lazy; o vídeo só é criado na vez dele.
+ */
+export function roomCard(r: Room, i: number, opts: { slideshow?: boolean } = {}): SafeHtml {
   const cover = r.photos[0];
   const top = r.amenities.filter((a) => a !== 'copa' && a !== 'banheiro').slice(0, 4);
+  const extra = opts.slideshow && cover ? r.photos.slice(1) : [];
+  const video = opts.slideshow && cover ? roomVideos(r)[0] : undefined;
+  const urls = video ? videoUrls(video) : undefined;
+  const slideshow = extra.length > 0 || !!urls;
   return html`<article class="room-card" data-reveal style="--i:${i}" data-capacity="${r.capacityMax}">
-    <a class="room-card__media" href="/auditorios/${r.slug}" data-tilt aria-label="${r.name}: ver fotos e detalhes" tabindex="-1">
-      ${cover ? picture(cover, { sizes: '(min-width: 1100px) 520px, (min-width: 720px) 45vw, 92vw' }) : html`<span class="ph ph--empty"></span>`}
+    <a class="room-card__media" href="/auditorios/${r.slug}" data-tilt aria-label="${r.name}: ver fotos e detalhes" tabindex="-1"${slideshow ? raw(' data-slideshow') : ''}${urls ? html` data-webm="${urls.webm}" data-mp4="${urls.mp4}"` : ''}>
+      ${cover ? picture(cover, { sizes: CARD_SIZES }) : html`<span class="ph ph--empty"></span>`}
+      ${extra.map((p) => picture(p, { sizes: CARD_SIZES, className: 'ph room-card__slide' }))}
       <span class="room-card__cap">${icon('people')}${capacityText(r)}</span>
     </a>
+    ${slideshow ? html`<button class="room-card__toggle" type="button" data-slideshow-toggle aria-pressed="true" hidden>${icon('play', 'i i--play')}${icon('pause', 'i i--pause')}<span class="sr-only">Pausar ou continuar as imagens do ${r.name}</span></button>` : ''}
     <div class="room-card__body">
       <h3 class="room-card__title"><a href="/auditorios/${r.slug}">${r.name}</a></h3>
       ${r.tagline ? html`<p class="room-card__tagline">${r.tagline}</p>` : ''}

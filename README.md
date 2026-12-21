@@ -125,6 +125,7 @@ Nome do arquivo = endereço público: descreva a sala, o que aparece e o lugar, 
 | Conteúdo | Onde aparece | Onde editar |
 |---|---|---|
 | Fotos das salas | galeria de `/auditorios/:slug` | painel → Fotos |
+| Fotos e vídeo de cada sala | Cartões dos auditórios na home: as fotos passam a cada 1 s e o cartão termina no vídeo (pausa no botão do cartão; com movimento reduzido, troca sem transição) | painel (fotos) e `src/worker/media-library.ts` (vídeo) |
 | Vídeos dos Auditórios 1 e 2 e da recepção | "Conheça os espaços por dentro", na home (com link para a página de cada um) | `src/worker/media-library.ts` |
 | Vídeos dos Auditórios 1 e 2 | "Veja o Auditório … por dentro", na página da sala | `src/worker/media-library.ts` |
 | Recepção e sala para treinamentos (fotos e vídeos) | "Recepção e salas por dentro", em `/pacote-corporativo` | `src/worker/media-library.ts` |

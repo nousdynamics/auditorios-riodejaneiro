@@ -8,7 +8,7 @@ import lqip from '../src/worker/lqip.json';
 import { SITE_VIDEOS, SPACE_PHOTOS, isoDuration, roomVideos, spaceVideos, videoUrls } from '../src/worker/media-library';
 import { llmsTxt, sitemapXml } from '../src/worker/seo/files';
 import { homePage } from '../src/worker/views/home';
-import { corporatePage, roomPage } from '../src/worker/views/pages';
+import { corporatePage, roomPage, roomsPage } from '../src/worker/views/pages';
 import { photoUrls } from '../src/worker/views/ui';
 
 const base = 'https://exemplo.com.br';
@@ -112,6 +112,32 @@ describe('páginas', () => {
     const page = corporatePage(ctx('/pacote-corporativo'), data);
     expect(jsonLd(page).filter((n) => n['@type'] === 'VideoObject')).toHaveLength(spaceVideos().length);
     for (const p of SPACE_PHOTOS) expect(String(page)).toContain(p.alt);
+  });
+});
+
+describe('home: cartões das salas trocam as fotos e terminam no vídeo', () => {
+  const page = String(homePage(ctx('/'), data));
+  const card = (slug: string) => page.match(new RegExp(`<article class="room-card"[^>]*>\\s*<a class="room-card__media" href="/auditorios/${slug}"[\\s\\S]*?</article>`))![0];
+
+  it('sala com mais fotos ou vídeo ganha as fotos extras e o vídeo', () => {
+    const a2 = card('auditorio-2');
+    const [video] = roomVideos(rooms[1]);
+    expect(a2).toContain('data-slideshow');
+    expect(a2).toContain(`data-webm="/assets/video/${video.file}.webm"`);
+    expect(a2).toContain(`data-mp4="/assets/video/${video.file}.mp4"`);
+    expect(a2.match(/class="ph room-card__slide"/g)).toHaveLength(rooms[1].photos.length - 1);
+    expect(a2).toContain('data-slideshow-toggle');
+  });
+  it('a capa continua sendo a primeira foto e o vídeo não entra no HTML (só baixa na vez dele)', () => {
+    const a1 = card('auditorio-1');
+    expect(a1.indexOf(rooms[0].photos[0].alt)).toBeGreaterThan(-1);
+    expect(a1).not.toContain('<video');
+  });
+  it('sala com uma foto e sem vídeo fica como está', () => {
+    expect(card('auditorio-3')).not.toContain('data-slideshow');
+  });
+  it('só na home', () => {
+    expect(String(roomsPage(ctx('/auditorios'), data))).not.toContain('data-slideshow');
   });
 });
 

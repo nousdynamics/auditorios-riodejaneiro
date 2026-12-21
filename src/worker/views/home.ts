@@ -116,7 +116,7 @@ export function homePage(ctx: RenderCtx, data: SiteData): SafeHtml {
     <p class="section__lead">As salas têm cadeiras com prancheta, que podem ser organizadas em diferentes formatos, tela de projeção, climatização e datashow.</p>
   </header>
   <div class="room-grid">
-    ${rooms.map((r, i) => roomCard(r, i))}
+    ${rooms.map((r, i) => roomCard(r, i, { slideshow: true }))}
   </div>
   <p class="rooms__more"><a class="link-arrow" href="/auditorios">Comparar os auditórios lado a lado ${icon('arrow')}</a></p>
 </section>

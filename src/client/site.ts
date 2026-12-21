@@ -519,6 +519,100 @@ function gallery(): void {
 // ---------------------------------------------------------------------------
 // Vídeo: só carrega/toca quando visível; respeita economia de dados e movimento reduzido
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Cards da home: as fotos da sala passam a cada 1 s e o card termina no vídeo da sala.
+// Só roda com o card na tela e tem pausa. Com movimento reduzido, troca sem transição (CSS).
+// ---------------------------------------------------------------------------
+function cardSlideshows(): void {
+  const cards = $$<HTMLAnchorElement>('[data-slideshow]');
+  if (!cards.length || !('IntersectionObserver' in window)) return;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const STEP = 1000;
+
+  for (const media of cards) {
+    const slides = $$('.room-card__slide', media);
+    const toggle = media.parentElement?.querySelector<HTMLButtonElement>('[data-slideshow-toggle]');
+    const webm = media.dataset.webm;
+    const mp4 = media.dataset.mp4;
+    let step = 0;
+    let timer = 0;
+    let visible = false;
+    let paused = false;
+    let done = false;
+    let video: HTMLVideoElement | null = null;
+
+    const finish = () => {
+      done = true;
+      if (toggle) toggle.hidden = true;
+    };
+    const prepareVideo = () => {
+      if (video || !webm || !mp4 || saveData) return;
+      video = document.createElement('video');
+      video.className = 'room-card__video';
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.setAttribute('aria-hidden', 'true');
+      for (const [src, type] of [[webm, 'video/webm'], [mp4, 'video/mp4']]) {
+        const s = document.createElement('source');
+        s.src = src;
+        s.type = type;
+        video.append(s);
+      }
+      video.addEventListener('playing', () => video?.classList.add('is-on'), { once: true });
+      video.addEventListener('ended', finish);
+      video.addEventListener('error', finish, true);
+      media.querySelector('.room-card__cap')?.before(video);
+    };
+    const playVideo = () => {
+      if (!video) return finish();
+      void video.play().catch(finish);
+    };
+    const schedule = () => {
+      if (timer || !visible || paused || done) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        if (step < slides.length) {
+          slides.forEach((s, k) => s.classList.toggle('is-on', k === step));
+          step++;
+          if (step === slides.length) prepareVideo(); // carrega 1 s antes de precisar
+          schedule();
+        } else {
+          step++;
+          playVideo();
+        }
+      }, STEP);
+    };
+    const pause = () => {
+      clearTimeout(timer);
+      timer = 0;
+      video?.pause();
+    };
+    const resume = () => {
+      if (done || paused || !visible) return;
+      if (step > slides.length) playVideo();
+      else schedule();
+    };
+
+    if (!slides.length) prepareVideo();
+    toggle?.addEventListener('click', () => {
+      paused = !paused;
+      toggle.setAttribute('aria-pressed', String(!paused));
+      if (paused) pause();
+      else resume();
+    });
+    new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible && toggle && !done) toggle.hidden = false;
+        if (visible) resume();
+        else pause();
+      },
+      { threshold: 0.5 },
+    ).observe(media);
+  }
+}
+
 function posters(): void {
   const items = $$<HTMLVideoElement>('video[data-poster]');
   if (!items.length) return;
@@ -768,6 +862,7 @@ consultForm();
 formDialog();
 cookieNote();
 gallery();
+cardSlideshows();
 posters();
 videos();
 maps();

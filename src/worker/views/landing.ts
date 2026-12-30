@@ -8,6 +8,8 @@
  *
  * Por que o formulário no topo: em 11/2026 só 2 de cada 8 visitas chegavam ao formulário
  * (que ficava no fim) e ninguém clicava em "Agendar sala" (medido no GTM/GA4).
+ * No celular o "Ver as salas" fica depois do formulário: em 11–12/2026 era o botão mais clicado
+ * da página e, acima do formulário, levava a pessoa para além dele.
  * GTM: a conversão desta página depende do caminho /rio-de-janeiro, do evento "lead_enviado"
  * e dos IDs do formulário (#consult-form, #f-name, #f-email, #f-phone) — não renomear.
  */
@@ -132,9 +134,10 @@ export function rioLandingPage(ctx: RenderCtx, data: SiteData, theme: LandingThe
     <div class="lp-hero__form" id="consulta" role="region" aria-labelledby="consulta-title">
       <h2 id="consulta-title" class="lp-hero__form-title">Peça a disponibilidade</h2>
       <p class="lp-hero__form-lead">Receba no WhatsApp os horários livres e os valores para o seu evento.</p>
-      <div class="lp-hero__form-body">${consultForm(s, rooms, { compact: true, submitLabel: 'Receber disponibilidade no WhatsApp' })}</div>
+      <div class="lp-hero__form-body">${consultForm(s, rooms, { compact: true, submitLabel: 'Consultar disponibilidade' })}</div>
       <p class="lp-hero__form-note">Sem cobrança nesta etapa. A reserva é confirmada pela equipe.</p>
     </div>
+    <a class="btn btn--on-dark lp-hero__rooms" href="#salas">Ver as salas ${icon('arrow', 'i i--down')}</a>
   </div>
 </section>
 

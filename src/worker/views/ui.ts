@@ -305,7 +305,7 @@ export function consultForm(
       </select>
     </div>`;
   const name = html`<div class="field field--wide">
-      <label for="f-name">Nome completo</label>
+      <label for="f-name">${opts.compact ? 'Nome' : 'Nome completo'}</label>
       <input id="f-name" name="name" required autocomplete="name" placeholder="Seu nome" maxlength="100">
     </div>`;
   const email = html`<div class="field">
@@ -333,7 +333,8 @@ export function consultForm(
       <textarea id="f-details" name="details" rows="3" maxlength="1500" placeholder="Horário, equipamentos, observações..."></textarea>
     </div>`;
   const fields = opts.compact
-    ? html`${name}${phone}${people}
+    ? html`<p class="consult__chosen field--wide" data-chosen-room hidden></p>
+    ${name}${phone}${people}
     <details class="consult__more field--wide">
       <summary>Adicionar detalhes (opcional)</summary>
       <div class="consult__more-grid">${space}${email}${date}${activity}${details}</div>

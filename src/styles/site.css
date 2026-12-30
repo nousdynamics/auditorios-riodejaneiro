@@ -3289,6 +3289,91 @@ html:has(.form-dialog[open]) {
     bottom: max(5.5rem, env(safe-area-inset-bottom));
   }
 }
+/* Celular e tablet: formulário primeiro; "Ver as salas" vem depois dele */
+.lp-hero__rooms {
+  display: none;
+}
+@media (max-width: 960px) {
+  .page-lp .cookie-note.is-yielding {
+    visibility: hidden;
+  }
+  .lp-hero__inner {
+    gap: 1.5rem;
+  }
+  .lp-hero .hero__live,
+  .lp-hero .lp-hero__actions {
+    display: none;
+  }
+  .lp-hero__rooms {
+    display: flex;
+    justify-content: center;
+  }
+}
+@media (max-width: 480px) {
+  .lp-hero__inner {
+    padding-top: 1.25rem;
+  }
+  .lp-hero__form-lead {
+    margin-bottom: 0.9rem;
+  }
+  /* nome curto da marca: a segunda linha empurrava o "Agendar sala" para fora da tela */
+  .site-header--min .brand__line {
+    display: none;
+  }
+  .site-header--min .site-header__inner {
+    gap: 0.6rem;
+  }
+  .site-header--min .brand {
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .site-header--min .brand__mark {
+    width: 34px;
+    height: 34px;
+  }
+  .site-header--min .brand__name {
+    font-size: 0.95rem;
+  }
+  .site-header--min .btn {
+    padding-inline: 0.85rem;
+  }
+  /* aviso de cookies em uma faixa baixa, para não cobrir o botão das salas */
+  .page-lp .cookie-note {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.55rem 0.5rem 0.8rem;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  .page-lp .mobile-bar .btn {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 349px) {
+  .site-header--min .brand__name {
+    white-space: normal;
+  }
+}
+/* WhatsApp e participantes lado a lado, para o botão de envio aparecer sem rolar tanto */
+@media (min-width: 350px) and (max-width: 560px) {
+  .consult--compact {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 0.9rem 0.75rem;
+  }
+}
+.consult__chosen {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  background: var(--mist);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.consult__chosen[hidden] {
+  display: none;
+}
 .lp-hero__badge {
   display: inline-flex;
   align-items: center;

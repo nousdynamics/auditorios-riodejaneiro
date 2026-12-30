@@ -24,6 +24,13 @@ describe('formulário de consulta', () => {
     expect(markup).toContain('id="consult-result"');
     expect(markup).toContain('Receber disponibilidade no WhatsApp');
   });
+
+  it('compacto mostra a sala escolhida acima dos campos, fora do bloco opcional; o completo não tem a linha', () => {
+    const [visible] = consultForm(settings, rooms, { compact: true }).toString().split('<details class="consult__more');
+    expect(visible).toContain('data-chosen-room hidden');
+    expect(visible.indexOf('data-chosen-room')).toBeLessThan(visible.indexOf('id="f-name"'));
+    expect(consultForm(settings, rooms).toString()).not.toContain('data-chosen-room');
+  });
 });
 
 describe('mensagens prontas do WhatsApp', () => {

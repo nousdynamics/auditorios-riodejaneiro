@@ -317,6 +317,18 @@ function consultForm(): void {
     }
   });
 
+  // Formulário compacto: a sala fica no bloco opcional, que continua fechado; a escolha aparece
+  // numa linha acima dos campos, para não empurrar o botão de envio para fora da tela
+  const chosen = $('[data-chosen-room]', form);
+  const syncChosen = () => {
+    if (!chosen) return;
+    const space = fields.space?.value ?? '';
+    chosen.hidden = !space || space === form.dataset.guidance;
+    chosen.textContent = chosen.hidden ? '' : `Sala escolhida: ${space}`;
+  };
+  fields.space?.addEventListener('change', syncChosen);
+  syncChosen();
+
   // Botões "Agendar sala" espalhados pela página preenchem o formulário
   document.addEventListener('click', (e) => {
     const trigger = (e.target as HTMLElement).closest<HTMLElement>('[data-room], [data-activity], [data-people]');
@@ -324,8 +336,7 @@ function consultForm(): void {
     const { room, activity, people, modality } = trigger.dataset;
     if (room) {
       setField(form, 'space', room);
-      // formulário compacto: a sala fica no bloco opcional; abre para a pessoa ver o que foi escolhido
-      fields.space?.closest('details')?.setAttribute('open', '');
+      syncChosen();
     }
     if (activity) setField(form, 'activity', activity);
     if (people) setField(form, 'people', people);
@@ -758,6 +769,13 @@ function cookieNote(): void {
     /* sem storage: mostra o aviso */
   }
   note.hidden = false;
+  // Landing: o aviso é fixo no rodapé e, no celular, cobria os campos e o botão de envio.
+  // Some enquanto o formulário está à vista ou aberto na janela e volta depois (CSS: is-yielding).
+  const form = $('.lp-hero__form');
+  if (form) {
+    note.classList.add('is-yielding');
+    new IntersectionObserver(([e]) => note.classList.toggle('is-yielding', e.isIntersecting)).observe(form);
+  }
   $('[data-cookie-ok]', note)?.addEventListener('click', () => {
     note.hidden = true;
     try {
